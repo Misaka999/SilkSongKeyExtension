@@ -7,6 +7,21 @@ HWND hg_wnd;
 HHOOK keyboard_hook;
 WCHAR hollow_knight_text[256] = L"Hollow Knight";
 
+// 游戏里设置的键位
+BYTE left_vkey = 'A';
+BYTE right_vkey = 'D';
+BYTE up_vkey = 'W';
+BYTE down_vkey = 'S';
+BYTE jump_vkey = VK_SPACE;       // 跳跃
+BYTE nail_vkey = VK_NUMPAD4;       // 剑技（劈砍）
+BYTE dash_vkey = VK_LSHIFT;       // 冲刺
+BYTE focus_vkey = VK_NUMPAD6;      // 回血，施法
+BYTE cast_vkey = VK_NUMPAD5;       // 快速施法
+// BYTE map_vkey = VK_TAB;     // 地图
+BYTE super_dash_vkey = 'K'; // 超级冲刺
+// BYTE dream_nail_vkey = VK_ADD; // 梦之钉
+// BYTE item_vkey = VK_OEM_3;       // 道具栏
+
 // 微小延时，一般在劈砍发出和结束中间使用供游戏检测到劈砍，
 // 如果游戏中按键映射无法劈砍可尝试调大此值，一般不用调整
 // 算力低的设备可能需要调大此值
@@ -34,19 +49,20 @@ bool moving_left; // 正在向左移动
 bool moving_right; // 正在向右移动
 
 //按键状态记录
-bool pad7;
-bool pad4;
-bool pad0;
-bool pad8;
-bool pad5;
-bool pad2;
-bool pad6;
-bool pad3;
+bool pad7;  // 上劈
+bool pad4;  // 横劈
+bool pad0;  // 下劈
+bool pad8;  // 上吼
+bool pad5;  // 横波
+bool pad2;  // 下砸
+bool pad6;  // 回血，施法
+bool pad3;  // 下冲
+bool Lshift;  // 冲刺
 
 bool a;
 bool d;
 
-bool space;
+bool space; // 跳跃
 
 // 前台窗口检测
 void foreground_window_check() {
@@ -56,7 +72,7 @@ void foreground_window_check() {
         HWND foreground_window = GetForegroundWindow();
         if (foreground_window != nullptr) {
             WCHAR window_text_buff[256] = {};
-            GetWindowText(foreground_window, window_text_buff, 255);
+            GetWindowTextW(foreground_window, window_text_buff, 255);
             hollow_knight_game_active = wcscmp(window_text_buff, hollow_knight_text) == 0;
         }
         else {
@@ -77,25 +93,25 @@ void keyboard_continue_proc() {
     if (a && !d) {
         moving_left = true;
         moving_right = false;
-        keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
-        keybd_event(VK_LEFT, 0, 0, 0);
+        keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(left_vkey, 0, 0, 0);
     }
     // 右走
     if (!a && d) {
         moving_right = true;
         moving_left = false;
-        keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
-        keybd_event(VK_RIGHT, 0, 0, 0);
+        keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(right_vkey, 0, 0, 0);
     }
     // ad都按下了，以后按下的方向为准
     if (a && d) {
         if (moving_left) {
-            keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_RIGHT, 0, 0, 0);
+            keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(right_vkey, 0, 0, 0);
         }
         if (moving_right) {
-            keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_LEFT, 0, 0, 0);
+            keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(left_vkey, 0, 0, 0);
         }
     }
     // 不动，停止
@@ -104,8 +120,8 @@ void keyboard_continue_proc() {
         if (moving_left || moving_right) {
             moving_left = false;
             moving_right = false;
-            keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
         }
     }
 
@@ -113,29 +129,29 @@ void keyboard_continue_proc() {
         // 上劈
         if (charge_mode) {
             //蓄力模式
-            keybd_event(VK_UP, 0, 0, 0);
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0); // 松开触发剑技
+            keybd_event(up_vkey, 0, 0, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0); // 松开触发剑技
             Sleep(tiny_delay_time); // 延时供游戏检测松开剑技
-            keybd_event('X', 0, 0, 0); // 不断连发延长旋风斩时间
+            keybd_event(nail_vkey, 0, 0, 0); // 不断连发延长旋风斩时间
             Sleep(tiny_delay_time); // 延时供游戏检测上劈状态
-            keybd_event(VK_UP, 0, KEYEVENTF_KEYUP, 0);
-            // keybd_event('X', 0, KEYEVENTF_KEYUP, 0); // 取消松开保持连续蓄力
+            keybd_event(up_vkey, 0, KEYEVENTF_KEYUP, 0);
+            // keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0); // 取消松开保持连续蓄力
         }
         else {
             // 普通模式
-            keybd_event(VK_UP, 0, 0, 0);
-            keybd_event('X', 0, 0, 0);
+            keybd_event(up_vkey, 0, 0, 0);
+            keybd_event(nail_vkey, 0, 0, 0);
             Sleep(tiny_delay_time); // 延时供游戏检测上劈状态
-            keybd_event(VK_UP, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(up_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0);
         }
     }
 
     if (pad4) {
         // 横劈
-        keybd_event('X', 0, 0, 0);
+        keybd_event(nail_vkey, 0, 0, 0);
         Sleep(tiny_delay_time);
-        keybd_event('X', 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0);
     }
 
 
@@ -143,74 +159,78 @@ void keyboard_continue_proc() {
         // 下劈
         if (charge_mode) {
             // 蓄力模式
-            keybd_event(VK_DOWN, 0, 0, 0);
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0); // 松开触发剑技
+            keybd_event(down_vkey, 0, 0, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0); // 松开触发剑技
             Sleep(tiny_delay_time); // 松开触发剑技（延时供游戏检测）
-            keybd_event('X', 0, 0, 0); // 不断连发延长旋风斩时间
+            keybd_event(nail_vkey, 0, 0, 0); // 不断连发延长旋风斩时间
             Sleep(tiny_delay_time); // 延时供游戏检测下劈状态
-            keybd_event(VK_DOWN, 0, KEYEVENTF_KEYUP, 0);
-            // keybd_event('X', 0, KEYEVENTF_KEYUP, 0); // 取消松开保持连续蓄力
+            keybd_event(down_vkey, 0, KEYEVENTF_KEYUP, 0);
+            // keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0); // 取消松开保持连续蓄力
         }
         else {
             // 普通模式
-            keybd_event(VK_DOWN, 0, 0, 0);
-            keybd_event('X', 0, 0, 0);
+            keybd_event(down_vkey, 0, 0, 0);
+            keybd_event(nail_vkey, 0, 0, 0);
             Sleep(tiny_delay_time); // 延时供游戏检测下劈状态
-            keybd_event(VK_DOWN, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(down_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0);
         }
     }
 
     if (pad8) {
         // 上吼
-        keybd_event(VK_UP, 0, 0, 0);
-        keybd_event('U', 0, 0, 0);
+        keybd_event(up_vkey, 0, 0, 0);
+        keybd_event(cast_vkey, 0, 0, 0);
         Sleep(tiny_delay_time);
-        keybd_event(VK_UP, 0, KEYEVENTF_KEYUP, 0);
-        keybd_event('U', 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(up_vkey, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(cast_vkey, 0, KEYEVENTF_KEYUP, 0);
     }
 
     if (pad5) {
         // 横波
-        keybd_event('U', 0, 0, 0);
+        keybd_event(cast_vkey, 0, 0, 0);
         Sleep(tiny_delay_time);
-        keybd_event('U', 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(cast_vkey, 0, KEYEVENTF_KEYUP, 0);
     }
 
     if (pad2) {
         // 下砸
-        keybd_event(VK_DOWN, 0, 0, 0);
-        keybd_event('U', 0, 0, 0);
+        keybd_event(down_vkey, 0, 0, 0);
+        keybd_event(cast_vkey, 0, 0, 0);
         Sleep(tiny_delay_time);
-        keybd_event(VK_DOWN, 0, KEYEVENTF_KEYUP, 0);
-        keybd_event('U', 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(down_vkey, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(cast_vkey, 0, KEYEVENTF_KEYUP, 0);
     }
 
-    if (pad6) {
+    if (Lshift) {
         // 冲刺
-        if (space) {
+        if (pad6){
             // 如果正在回血，则取消回血再冲刺
-            keybd_event('J', 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(focus_vkey, 0, KEYEVENTF_KEYUP, 0);          
             Sleep(heal_delay_time);
-            keybd_event('C', 0, 0, 0);
+            keybd_event(dash_vkey, 0, 0, 0);
             Sleep(tiny_delay_time);
-            keybd_event('C', 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(dash_vkey, 0, KEYEVENTF_KEYUP, 0);
         }
         else {
-            keybd_event('C', 0, 0, 0);
+            keybd_event(dash_vkey, 0, 0, 0);
             Sleep(tiny_delay_time);
-            keybd_event('C', 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(dash_vkey, 0, KEYEVENTF_KEYUP, 0);
         }
     }
 
     if (pad3) {
-        // 下冲
-        keybd_event(VK_DOWN, 0, 0, 0);
-        keybd_event('C', 0, 0, 0);
-        Sleep(tiny_delay_time);
-        keybd_event('C', 0, KEYEVENTF_KEYUP, 0);
-        keybd_event(VK_DOWN, 0, KEYEVENTF_KEYUP, 0);
+        // 下冲 - moved to on-keydown handler to avoid continuous repeating here
     }
+    
+    // if (pad3) {
+    //     // 下冲
+    //     keybd_event(VK_DOWN, 0, 0, 0);
+    //     keybd_event('C', 0, 0, 0);
+    //     Sleep(tiny_delay_time);
+    //     keybd_event('C', 0, KEYEVENTF_KEYUP, 0);
+    //     keybd_event(VK_DOWN, 0, KEYEVENTF_KEYUP, 0);
+    // }
 }
 
 
@@ -229,18 +249,30 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
         return CallNextHookEx(keyboard_hook, n_code, w_param, l_param);
     }
 
-    // ReSharper disable once CppFunctionalStyleCast
-    const auto p = PKBDLLHOOKSTRUCT(l_param); // NOLINT(performance-no-int-to-ptr)
+    // 将 l_param 转回钩子结构体指针
+    PKBDLLHOOKSTRUCT p = (PKBDLLHOOKSTRUCT)l_param; // NOLINT(performance-no-int-to-ptr)
+
+    // 如果是我们自己注入的键盘事件（比如通过 keybd_event/SendInput 注入），
+    // 则不要再次处理/吞掉，交给下一个钩子或系统处理。否则会导致注入的按键被本钩子拦截，目标程序收不到。
+    // LLKHF_INJECTED 标志表示该事件为注入事件。
+    if (p->flags & LLKHF_INJECTED) {
+        return CallNextHookEx(keyboard_hook, n_code, w_param, l_param);
+    }
 
     if (w_param == WM_KEYDOWN || w_param == WM_SYSKEYDOWN) {
         // 处理按键按下事件
         switch (p->vkCode) {
-        case 'W': // Z 跳跃
-            keybd_event('Z', 0, 0, 0);
+        case ' ': // 跳跃
+            keybd_event(jump_vkey, 0, 0, 0);
+            space = true;
             return 1;
 
-        case 'S': // 下  下看、交互 
-            keybd_event(VK_DOWN, 0, 0, 0);
+        case 'S': // 下  下看
+            keybd_event(down_vkey, 0, 0, 0);
+            return 1;
+
+        case 'W': // 上  向上看、交互
+            keybd_event(up_vkey, 0, 0, 0);
             return 1;
 
         case 'A': // 左移动
@@ -251,9 +283,9 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             d = true;
             return 1;
 
-        case ' ': // 聚气回血、技能施法
-            keybd_event('J', 0, 0, 0);
-            space = true;
+        case VK_NUMPAD6: // 回血、施法
+            keybd_event(focus_vkey, 0, 0, 0);
+            pad6 = true;
             return 1;
 
         case VK_NUMPAD7: // 上劈
@@ -266,11 +298,12 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             return 1;
 
         case VK_NUMPAD1: // 剑技蓄力
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0);
             Sleep(tiny_delay_time);
-            keybd_event('X', 0, 0, 0);
+            keybd_event(nail_vkey, 0, 0, 0);
             charge_mode = true;
             return 1;
+
         case VK_NUMPAD0: // 下劈
             pad0 = true;
             return 1;
@@ -287,71 +320,77 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             pad2 = true;
             return 1;
 
-        case VK_NUMPAD6: // 冲刺
-            pad6 = true;
+        case VK_LSHIFT: // 冲刺
+            Lshift = true;
             return 1;
 
-        case VK_NUMPAD3: // 下冲
-            pad3 = true;
+        case VK_NUMPAD3: // 下冲 - 一次性触发下冲（发送按下+释放）
+            // 发送向下 + 冲刺 的按下并立即释放，避免在 keyboard_continue_proc 中循环触发
+            keybd_event(down_vkey, 0, 0, 0);
+            keybd_event(dash_vkey, 0, 0, 0);
+            Sleep(tiny_delay_time);
+            keybd_event(dash_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(down_vkey, 0, KEYEVENTF_KEYUP, 0);
+            // 不设置 pad3 为 true，这样不会在循环中重复触发
+            pad3 = false;
             return 1;
 
-        case VK_NUMPAD9: // 小地图
-        case VK_DECIMAL: // 小地图
-            keybd_event(VK_TAB, 0, 0, 0);
-            return 1;
+        // case VK_NUMPAD9: // 小地图
+        // case VK_DECIMAL: // 小地图
+        //     keybd_event(map_vkey, 0, 0, 0);
+        //     return 1;
 
-        case VK_ADD: // 小键盘加号对应 超级冲刺
         case VK_RETURN: // 小键盘回车对应 超级冲刺
             keybd_event('K', 0, 0, 0);
             return 1;
 
-        case VK_NEXT: // pageDown 对应 梦之钉 
-            keybd_event('L', 0, 0, 0);
-            return 1;
+        // case VK_ADD: // 小键盘加号 梦之钉
+        //     keybd_event(dream_nail_vkey, 0, 0, 0);
+        //     return 1;
 
-        case VK_END: // end对应 道具栏
-        case VK_OEM_3: // `键对应 道具栏
-            keybd_event('I', 0, 0, 0);
-            return 1;
+        // case VK_END: // end对应 道具栏
+        // case VK_OEM_3: // `键对应 道具栏
+        //     keybd_event(item_vkey, 0, 0, 0);
+        //     return 1;
 
         case 'Q': // 向右移动时 向左回身斩
-            keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_LEFT, 0, 0, 0);
+            keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(left_vkey, 0, 0, 0);
             Sleep(back_delay_time);
-            keybd_event('X', 0, 0, 0);
+            keybd_event(nail_vkey, 0, 0, 0);
             Sleep(tiny_delay_time); // 延迟1ms，确保能触发
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
             return 1;
 
         case 'E': // 向左移动时 向右回身斩
-            keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_RIGHT, 0, 0, 0);
+            keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(right_vkey, 0, 0, 0);
             Sleep(back_delay_time);
-            keybd_event('X', 0, 0, 0);
+            keybd_event(nail_vkey, 0, 0, 0);
             Sleep(tiny_delay_time); // 延迟1ms，确保能触发
-            keybd_event('X', 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(nail_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
             return 1;
 
         case VK_CAPITAL: // 向右移动时 向左回身冲刺 (Caps Lock)
-            keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_LEFT, 0, 0, 0);
+            keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(left_vkey, 0, 0, 0);
             Sleep(back_delay_time);
-            keybd_event('C', 0, 0, 0);
+            keybd_event(dash_vkey, 0, 0, 0);
             Sleep(tiny_delay_time); // 延迟1ms，确保能触发
-            keybd_event('C', 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(dash_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
             return 1;
 
         case 'F': // 向左移动时 向右回身冲刺
-            keybd_event(VK_LEFT, 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_RIGHT, 0, 0, 0);
+            keybd_event(left_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(right_vkey, 0, 0, 0);
             Sleep(back_delay_time);
-            keybd_event('C', 0, 0, 0);
+            keybd_event(dash_vkey, 0, 0, 0);
             Sleep(tiny_delay_time); // 延迟1ms，确保能触发
-            keybd_event('C', 0, KEYEVENTF_KEYUP, 0);
-            keybd_event(VK_RIGHT, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(dash_vkey, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(right_vkey, 0, KEYEVENTF_KEYUP, 0);
             return 1;
         default: break;
         }
@@ -359,12 +398,19 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
     if (w_param == WM_KEYUP || w_param == WM_SYSKEYUP) {
         // 处理按键抬起事件
         switch (p->vkCode) {
-        case 'W':
-            keybd_event('Z', 0, KEYEVENTF_KEYUP, 0);
+        case ' ':
+            keybd_event(jump_vkey, 0, KEYEVENTF_KEYUP, 0);
+            space = false;
             return 1;
 
         case 'S':
-            keybd_event(VK_DOWN, 0, KEYEVENTF_KEYUP, 0);
+            // 使用配置的 down_vkey，而不是固定的 VK_DOWN
+            keybd_event(down_vkey, 0, KEYEVENTF_KEYUP, 0);
+            return 1;
+
+        case 'W':
+            // 使用配置的 up_vkey，而不是固定的 VK_UP
+            keybd_event(up_vkey, 0, KEYEVENTF_KEYUP, 0);
             return 1;
 
         case 'A':
@@ -375,9 +421,9 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             d = false;
             return 1;
 
-        case ' ':
-            keybd_event('J', 0, KEYEVENTF_KEYUP, 0);
-            space = false;
+        case VK_NUMPAD6: // 回血、施法
+            keybd_event(focus_vkey, 0, KEYEVENTF_KEYUP, 0);
+            pad6 = false;
             return 1;
 
         case VK_NUMPAD7: // 上劈
@@ -390,6 +436,7 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
 
         case VK_NUMPAD1: // 剑技蓄力
             return 1;
+
         case VK_NUMPAD0: // 下劈
             pad0 = false;
             return 1;
@@ -406,32 +453,32 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             pad2 = false;
             return 1;
 
-        case VK_NUMPAD6: // 冲刺
-            pad6 = false;
+        case VK_LSHIFT: // 冲刺
+            Lshift = false;
             return 1;
 
-        case VK_NUMPAD3: // 下冲
-            pad3 = false;
-            return 1;
+        // case VK_NUMPAD3: // 下冲
+        //     pad3 = false;
+        //     return 1;
 
-        case VK_NUMPAD9:
-        case VK_DECIMAL:
-            keybd_event(VK_TAB, 0, KEYEVENTF_KEYUP, 0);
-            return 1;
+        // case VK_NUMPAD9:
+        // case VK_DECIMAL:
+        //     keybd_event(VK_TAB, 0, KEYEVENTF_KEYUP, 0);
+        //     return 1;
 
-        case VK_ADD:
+        
         case VK_RETURN:
             keybd_event('K', 0, KEYEVENTF_KEYUP, 0);
             return 1;
 
-        case VK_NEXT:
-            keybd_event('L', 0, KEYEVENTF_KEYUP, 0);
-            return 1;
+        // case VK_ADD:
+        //     keybd_event(dream_nail_vkey, 0, KEYEVENTF_KEYUP, 0);
+        //     return 1;
 
-        case VK_END:
-        case VK_OEM_3:
-            keybd_event('I', 0, KEYEVENTF_KEYUP, 0);
-            return 1;
+        // case VK_END:
+        // case VK_OEM_3:
+        //     keybd_event(item_vkey, 0, KEYEVENTF_KEYUP, 0);
+        //     return 1;
         default: break;
         }
     }
@@ -444,7 +491,7 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
     // 创建自定义字体
     static HFONT hFont = nullptr;
     if (hFont == nullptr) {
-        hFont = CreateFont(
+        hFont = CreateFontW(
             24, // 字体高度
             0, // 字体宽度
             0, // 文本倾斜角度
@@ -473,11 +520,13 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
 
     // 绘制提示文本
     static auto hint_text =
-        L"首次使用前请重置空洞骑士按键键位（此工具免费）\n"
-        L"并将ASDF键对应的操作依次改到JKLU键上，即：\n"
-        L"聚集/施法改为J，超级冲刺改为K，梦之钉改为L，快速施法改为U\n"
+        L"首次使用前修改空洞骑士按键键位（此工具免费）\n"
+        L"WASD 上左下右，空格跳跃，攻击4，快速施法5，聚集6，"
+        L"冲刺Lshift, 小键盘enter超冲\n"
+        L"梦之钉，地图，物品栏按需设置\n"
+        L"（避开WASDQEF、空格、Caps、enter和小键盘012345678）\n"
         L"\n"
-        L"AD左右移动 W跳跃(你没看错) 空格键 聚集/施法\n"
+        L"使用：\n"
         L"横向移动添加覆盖功能,AD同时按住人物不会不动,会以后按的键的方向为准\n"
         L"\n"
         L"(以下数字均代指小键盘数字键,开启本程序时最好确保小键盘灯常量(数字模式))\n"
@@ -486,25 +535,15 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
         L"以上劈砍和魔法均可自动连发（配合快劈，快冲效果更佳）\n"
         L"按1蓄力剑技启动自动蓄力模式，按4普攻取消自动蓄力模式\n"
         L"1为自动蓄力剑技，蓄力完成后按1、7、0可释放对应剑技，释放后无缝自动蓄力下一次\n"
-        L"6冲刺 3下冲(需佩戴冲刺大师) +超冲 enter超冲 w中断超冲\n"
-        L"\n"
-        L"9快速地图\n"
-        L"end(方向键上面)物品栏 `(Esc下面)物品栏\n"
-        L"PageDown梦之钉\n"
-        L"(梦之钉的传送与放置请自行配合方向键，用↑↓←→而不是WASD)\n"
-        L"向上向下看也需要按住方向键↑↓，向下看还可以选择按住S\n"
+        L"3下冲(需佩戴冲刺大师)\n"
         L"\n"
         L"按住D连点Q 保持右移同时左劈\n"
         L"按住A连点E 保持左移同时右劈\n"
         L"右走时按Caps左冲，左走时按F右冲\n"
         L"回身劈，回身冲只建议点按，长按会累积延迟导致松开后还会继续劈砍或冲刺一段时间\n"
         L"\n"
-        L"回血冲刺，如果正在按住空格回血时遇到紧急情况，按下了小键盘6冲刺\n"
+        L"回血冲刺，如果正在按住6回血时遇到紧急情况，按下Lshift冲刺\n"
         L"会帮助中断回血并在中断回血的后摇结束后冲刺，因为中断回血存在后摇所以反应稍慢\n"
-        L"\n"
-        L"与椅子/人物交互可用S或7\n"
-        L"交谈时，4下一句，W确认选择 \n"
-        L"切换护符时用右手控制方向键（用↑↓←→而不是WASD）,左手W键拆装护符\n"
         L"\n"
         L"                                                                                             ------ made by jackens";
 
@@ -522,7 +561,7 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
         SetBkMode(hdc, TRANSPARENT);
 
         // 绘制文本
-        DrawText(hdc, hint_text, -1, &rect, DT_LEFT | DT_TOP);
+        DrawTextW(hdc, hint_text, -1, &rect, DT_LEFT | DT_TOP);
 
         // 恢复旧字体
         SelectObject(hdc, hOldFont);
@@ -557,7 +596,7 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
 
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
-    WNDCLASSEX wc;
+    WNDCLASSEXW wc;
     MSG msg;
 
     constexpr WCHAR sz_class_name[] = L"myWindowClass";
@@ -578,13 +617,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     wc.hIconSm = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_SMALL)); // 和窗口类关联的小图标
 
     // 2. 使用【窗口结构体】注册窗口
-    if (!RegisterClassEx(&wc)) {
-        MessageBox(nullptr, L"窗口注册失败！", L"错误", MB_ICONEXCLAMATION | MB_OK);
+    if (!RegisterClassExW(&wc)) {
+        MessageBoxW(nullptr, L"窗口注册失败！", L"错误", MB_ICONEXCLAMATION | MB_OK);
         return 0;
     }
 
     // 3. 创建窗口
-    const HWND hwnd = CreateWindowEx(
+    const HWND hwnd = CreateWindowExW(
         WS_EX_CLIENTEDGE, // 窗口的扩展风格
         sz_class_name, // 指向注册类名的指针
         L"空洞骑士按键扩展v1.0", // 指向窗口名称的指针
@@ -598,7 +637,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
     if (hwnd == nullptr) {
-        MessageBox(nullptr, L"窗口创建失败", L"错误", MB_ICONEXCLAMATION | MB_OK);
+        MessageBoxW(nullptr, L"窗口创建失败", L"错误", MB_ICONEXCLAMATION | MB_OK);
         return 0;
     }
 
@@ -622,7 +661,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     if (keyboard_hook == nullptr) {
         WCHAR text[256];
         swprintf_s(text, L"键盘监听失败！error : %d \n", GetLastError()); // NOLINT(cert-err33-c)
-        MessageBox(hwnd, text, L"错误", MB_OK);
+        MessageBoxW(hwnd, text, L"错误", MB_OK);
         return 1;
     }
 

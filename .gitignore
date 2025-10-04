@@ -1,9 +1,11 @@
 # Visual Studio
 .vs/
+.vscode/
 *.user
 *.sdf
 *.opensdf
 *.suo
+.history/
 
 # Build results
 Debug/
