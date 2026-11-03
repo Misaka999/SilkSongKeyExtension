@@ -24,17 +24,17 @@
     <ClInclude Include="Resource.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="HollowKnightKeyExtension.h">
+    <ClInclude Include="SilkSongKeyExtension.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="HollowKnightKeyExtension.cpp">
+    <ClCompile Include="SilkSongKeyExtension.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="HollowKnightKeyExtension.rc">
+    <ResourceCompile Include="SilkSongKeyExtension.rc">
       <Filter>资源文件</Filter>
     </ResourceCompile>
   </ItemGroup>
@@ -42,7 +42,7 @@
     <Image Include="small.ico">
       <Filter>资源文件</Filter>
     </Image>
-    <Image Include="HollowKnightKeyExtension.ico">
+    <Image Include="SilkSongKeyExtension.ico">
       <Filter>资源文件</Filter>
     </Image>
   </ItemGroup>

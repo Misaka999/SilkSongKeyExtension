@@ -14,7 +14,7 @@ x64/
 
 # IDE specific files
 .idea/
-HollowKnightKeyExtension/.idea/
+SilkSongKeyExtension/.idea/
 
 # Compiled files
 *.exe
