@@ -15,36 +15,26 @@ BYTE down_vkey = 'S';
 // BYTE jump_vkey = VK_SPACE;       // 跳跃
 BYTE nail_vkey = VK_NUMPAD4;       // 劈砍
 BYTE dash_vkey = VK_NUMPAD6;       // 冲刺
-//BYTE focus_vkey = VK_NUMPAD6;      // 回血
 BYTE cast_vkey = VK_NUMPAD5;       // 技能
 BYTE map_vkey = VK_TAB;     // 地图
 BYTE super_dash_vkey = 'K'; // 飞针
 // BYTE dream_nail_vkey = VK_ADD; // 织忆
 BYTE item_vkey = 'R';       // 道具栏
 
-// 微小延时，一般在劈砍发出和结束中间使用供游戏检测到劈砍，
-// 如果游戏中按键映射无法劈砍可尝试调大此值，一般不用调整
-// 算力低的设备可能需要调大此值
-constexpr int tiny_delay_time = 1;
-
-// 回身劈，回身冲刺的延迟，单位ms。 根据不同设备的反应速度，此值需要自行调整
+// 回身转向的等待时间，单位ms；回身劈和冲刺通过状态机等待，不阻塞键盘钩子。
 // 延迟过低会导致游戏读取不到回身指令导致无法回身，延迟过高会导致回身劈反应迟缓
-// 回身劈，回身冲只建议点按，长按会累积延迟导致松开后还会继续劈砍或冲刺一段时间
+// 回身动作每次按下只启动一次，按住保持，松开结束
 constexpr int back_delay_time = 20;
-
-// 回血冲刺，在玩家回血时遇到紧急情况按下冲刺会自动停止回血然后冲刺
-// 因为回血中断后存在后摇，所以这个需要的延迟比较大
-constexpr int heal_delay_time = 250;
+constexpr DWORD back_dash_min_hold = 16; // 极短点按也至少发送一次可检测的冲刺脉冲
 
 bool silk_song_game_active = false;
 DWORD last_window_check = 0;
 
 // 前台窗口检测间隔，单位ms，用于检查前台窗口是否为Silk Song，可自行调整
 // 间隔过低会频繁检测前台窗口，造成部分性能占用，高配机可忽略
-// 间隔过高导致切出游戏后按键映射还继续存在，打字等操作可能会对其他软件造成干扰，如果你肯在切出后等待超过这个间隔时间再做其他事就不影响。
-constexpr DWORD window_check_interval = 200;
+// 间隔过高导致切出游戏后按键映射还继续存在，打字等操作可能会对其他软件造成干扰，如果你肯在切出后等待超过这个间隔时间再做其他事就不影响
+constexpr DWORD window_check_interval = 400;
 
-bool charge_mode = false; // 蓄力模式
 bool moving_left = false; // 正在向左移动
 bool moving_right = false; // 正在向右移动
 
@@ -56,8 +46,32 @@ bool pad5 = false;  // 技能
 bool pad8 = false;  // 道具1
 bool pad2 = false;  // 道具2
 bool pad3 = false;  // 下冲
+bool pad6 = false;  // 冲刺
 bool Lshift = false;  // 冲刺
-//bool pad6 = false;
+bool w = false;     // 实体上方向键
+bool s = false;     // 实体下方向键
+bool up_sent = false;
+bool down_sent = false;
+bool nail_sent = false;
+bool cast_sent = false;
+bool dash_sent = false;
+bool f_pressed = false;
+bool caps_pressed = false;
+bool left_sent = false;
+bool right_sent = false;
+enum class BackDashPhase { Idle, Turning, Dashing };
+BackDashPhase back_dash_phase = BackDashPhase::Idle;
+int back_dash_direction = 0; // -1 左，1 右
+DWORD back_dash_started = 0;
+bool back_dash_sent = false;
+bool q_pressed = false;
+bool e_pressed = false;
+enum class BackNailPhase { Idle, Turning, Attacking };
+BackNailPhase back_nail_phase = BackNailPhase::Idle;
+int back_nail_direction = 0;
+DWORD back_nail_started = 0;
+bool back_nail_sent = false;
+constexpr DWORD back_nail_min_hold = 16;
 
 bool a = false;
 bool d = false;
@@ -73,11 +87,125 @@ void SendKey(BYTE vk, bool key_up) {
     keybd_event(vk, sc, flags, 0);
 }
 
+// 只在状态变化时发送，避免长按重复事件打断蓄力
+void SyncKey(BYTE vk, bool held, bool& sent) {
+    if (held != sent) {
+        sent = held;
+        SendKey(vk, !held);
+    }
+}
+
+void sync_held_keys() {
+    const bool nail = pad4 || pad7 || pad0 || back_nail_sent;
+    const bool cast = pad5 || pad8 || pad2;
+    const bool up = w || pad7 || pad8;
+    const bool down = s || pad0 || pad2 || pad3;
+    const bool dash = pad6 || Lshift || pad3 || back_dash_sent;
+
+    // 松开攻击时方向仍保持，供松键释放的剑技判断方向
+    if (!nail) SyncKey(nail_vkey, false, nail_sent);
+    if (!cast) SyncKey(cast_vkey, false, cast_sent);
+    if (!dash) SyncKey(dash_vkey, false, dash_sent);
+    SyncKey(up_vkey, up, up_sent);
+    SyncKey(down_vkey, down, down_sent);
+    if (nail) SyncKey(nail_vkey, true, nail_sent);
+    if (cast) SyncKey(cast_vkey, true, cast_sent);
+    if (dash) SyncKey(dash_vkey, true, dash_sent);
+}
+
+void sync_horizontal_keys() {
+    const int direction = back_dash_direction ? back_dash_direction : back_nail_direction;
+    const bool left = direction ? direction < 0 :
+        (a && (!d || moving_left));
+    const bool right = direction ? direction > 0 :
+        (d && (!a || moving_right));
+    if (!left) SyncKey(left_vkey, false, left_sent);
+    if (!right) SyncKey(right_vkey, false, right_sent);
+    if (left) SyncKey(left_vkey, true, left_sent);
+    if (right) SyncKey(right_vkey, true, right_sent);
+}
+
+void begin_back_dash(int direction) {
+    // 不排队，也不打断已经按住的冲刺。
+    if (back_dash_phase != BackDashPhase::Idle || dash_sent ||
+        back_nail_phase != BackNailPhase::Idle) return;
+    back_dash_direction = direction;
+    back_dash_phase = BackDashPhase::Turning;
+    back_dash_started = GetTickCount();
+    sync_horizontal_keys();
+}
+
+void update_back_dash() {
+    const DWORD now = GetTickCount();
+    if (back_dash_phase == BackDashPhase::Turning &&
+        now - back_dash_started >= back_delay_time) {
+        back_dash_phase = BackDashPhase::Dashing;
+        back_dash_started = now;
+        back_dash_sent = true;
+        sync_held_keys();
+    }
+    const bool held = back_dash_direction < 0 ? caps_pressed : f_pressed;
+    if (back_dash_phase == BackDashPhase::Dashing && !held &&
+        now - back_dash_started >= back_dash_min_hold) {
+        back_dash_sent = false;
+        sync_held_keys(); // 先结束冲刺，再恢复原来的移动方向
+        back_dash_phase = BackDashPhase::Idle;
+        back_dash_direction = 0;
+        sync_horizontal_keys();
+    }
+}
+
+void begin_back_nail(int direction) {
+    if (back_nail_phase != BackNailPhase::Idle || nail_sent ||
+        back_dash_phase != BackDashPhase::Idle) return;
+    back_nail_direction = direction;
+    back_nail_phase = BackNailPhase::Turning;
+    back_nail_started = GetTickCount();
+    sync_horizontal_keys();
+}
+
+void update_back_nail() {
+    const DWORD now = GetTickCount();
+    if (back_nail_phase == BackNailPhase::Turning &&
+        now - back_nail_started >= back_delay_time) {
+        back_nail_phase = BackNailPhase::Attacking;
+        back_nail_started = now;
+        back_nail_sent = true;
+        sync_held_keys();
+    }
+    const bool held = back_nail_direction < 0 ? q_pressed : e_pressed;
+    if (back_nail_phase == BackNailPhase::Attacking && !held &&
+        now - back_nail_started >= back_nail_min_hold) {
+        back_nail_sent = false;
+        sync_held_keys();
+        back_nail_phase = BackNailPhase::Idle;
+        back_nail_direction = 0;
+        sync_horizontal_keys();
+    }
+}
+
+void release_held_keys() {
+    pad4 = pad7 = pad0 = pad5 = pad8 = pad2 = pad3 = pad6 = Lshift = false;
+    f_pressed = caps_pressed = back_dash_sent = false;
+    back_dash_phase = BackDashPhase::Idle;
+    back_dash_direction = 0;
+    q_pressed = e_pressed = back_nail_sent = false;
+    back_nail_phase = BackNailPhase::Idle;
+    back_nail_direction = 0;
+    w = s = false;
+    sync_held_keys();
+    a = d = moving_left = moving_right = false;
+    sync_horizontal_keys();
+    if (map_pressed) SendKey(map_vkey, true);
+    map_pressed = false;
+}
+
 // 前台窗口检测
 void foreground_window_check() {
     DWORD current_time = GetTickCount();
     // 避免检查过于频繁
-    if (current_time - last_window_check > window_check_interval) {
+    if (current_time - last_window_check >= window_check_interval) {
+        const bool was_active = silk_song_game_active;
         HWND foreground_window = GetForegroundWindow();
         if (foreground_window != nullptr) {
             WCHAR window_text_buff[256] = {};
@@ -88,113 +216,68 @@ void foreground_window_check() {
             silk_song_game_active = false;
         }
         last_window_check = current_time;
+        if (was_active && !silk_song_game_active) release_held_keys();
     }
 }
 
-// 键盘按键的连续处理函数 达成持续按压转按键连发 按键优先级覆盖等功能
+// 连续处理左右移动覆盖；攻击组合键由钩子按实际按压时间处理
 void keyboard_continue_proc() {
     // 前台窗口检测
     foreground_window_check();
     if (!silk_song_game_active) return;
 
-    // 移动控制
-    // 左走
-    if (a && !d) {
-        moving_left = true;
-        moving_right = false;
-        SendKey(right_vkey, true);
-        SendKey(left_vkey, false);
-    }
-    // 右走
-    else if (!a && d) {
-        moving_right = true;
-        moving_left = false;
-        SendKey(left_vkey, true);
-        SendKey(right_vkey, false);
-    }
-    // ad都按下了，以后按下的方向为准
-    else if (a && d) {
-        if (moving_left) {
-            SendKey(right_vkey, true);
-            SendKey(left_vkey, false);
-        }
-        else if (moving_right) {
-            SendKey(left_vkey, true);
-            SendKey(right_vkey, false);
-        }
-    }
-    // 不动，停止
-    else if (!a && !d) {
-        // 仅做一次抬起处理，否则静止时干预正常的左右方向键←→功能
-        if (moving_left || moving_right) {
-            moving_left = false;
-            moving_right = false;
-            SendKey(right_vkey, true);
-            SendKey(left_vkey, true);
-        }
-    }
+    update_back_dash();
+    update_back_nail();
+    sync_horizontal_keys();
+}
 
-    if (pad7) {
-        // 上劈
-        if (charge_mode) {
-            //蓄力模式
-            SendKey(up_vkey, false);
-            SendKey(nail_vkey, true);
-            Sleep(tiny_delay_time); // 延时供游戏检测松开剑技
-            SendKey(nail_vkey, false); // 不断连发延长旋风斩时间
-            Sleep(tiny_delay_time); // 延时供游戏检测上劈状态
-            SendKey(up_vkey, true);
-        }
-        else {
-            // 普通模式
-            SendKey(up_vkey, false);
-            SendKey(nail_vkey, false);
-            Sleep(tiny_delay_time); // 延时供游戏检测上劈状态
-            SendKey(up_vkey, true);
-            SendKey(nail_vkey, true);
+DWORD remaining_time(DWORD now, DWORD started, DWORD duration) {
+    const DWORD elapsed = now - started;
+    return elapsed >= duration ? 0 : duration - elapsed;
+}
+
+DWORD next_wait_time() {
+    const DWORD now = GetTickCount();
+    DWORD wait_ms = remaining_time(now, last_window_check, window_check_interval);
+    if (!silk_song_game_active) return wait_ms;
+    if (back_dash_phase == BackDashPhase::Turning) {
+        const DWORD remaining = remaining_time(now, back_dash_started, back_delay_time);
+        if (remaining < wait_ms) wait_ms = remaining;
+    }
+    else if (back_dash_phase == BackDashPhase::Dashing &&
+        !(back_dash_direction < 0 ? caps_pressed : f_pressed)) {
+        const DWORD remaining = remaining_time(now, back_dash_started, back_dash_min_hold);
+        if (remaining < wait_ms) wait_ms = remaining;
+    }
+    if (back_nail_phase == BackNailPhase::Turning) {
+        const DWORD remaining = remaining_time(now, back_nail_started, back_delay_time);
+        if (remaining < wait_ms) wait_ms = remaining;
+    }
+    else if (back_nail_phase == BackNailPhase::Attacking &&
+        !(back_nail_direction < 0 ? q_pressed : e_pressed)) {
+        const DWORD remaining = remaining_time(now, back_nail_started, back_nail_min_hold);
+        if (remaining < wait_ms) wait_ms = remaining;
+    }
+    return wait_ms;
+}
+
+DWORD source_key(const KBDLLHOOKSTRUCT& input) {
+    // Shift/NumLock 会改变小键盘虚拟键值；按物理扫描码识别，避免松键匹配失败。
+    if (!(input.flags & LLKHF_EXTENDED)) {
+        switch (input.scanCode) {
+        case 0x52: return VK_NUMPAD0;
+        case 0x50: return VK_NUMPAD2;
+        case 0x51: return VK_NUMPAD3;
+        case 0x4B: return VK_NUMPAD4;
+        case 0x4C: return VK_NUMPAD5;
+        case 0x4D: return VK_NUMPAD6;
+        case 0x47: return VK_NUMPAD7;
+        case 0x48: return VK_NUMPAD8;
+        case 0x49: return VK_NUMPAD9;
         }
     }
-
-    if (pad4) {
-        // 横劈
-        SendKey(nail_vkey, false);
-        Sleep(tiny_delay_time);
-        SendKey(nail_vkey, true);
-    }
-
-    if (pad0) {
-        // 下劈
-        SendKey(down_vkey, false);
-        SendKey(nail_vkey, false);
-        Sleep(tiny_delay_time); // 延时供游戏检测下劈状态
-        SendKey(down_vkey, true);
-        SendKey(nail_vkey, true);
-    }
-
-    if (pad8) {
-        // 道具1
-        SendKey(up_vkey, false);
-        SendKey(cast_vkey, false);
-        Sleep(tiny_delay_time);
-        SendKey(up_vkey, true);
-        SendKey(cast_vkey, true);
-    }
-
-    if (pad5) {
-        // 技能
-        SendKey(cast_vkey, false);
-        Sleep(tiny_delay_time);
-        SendKey(cast_vkey, true);
-    }
-
-     if (pad2) {
-         // 道具2
-         SendKey(down_vkey, false);
-         SendKey(cast_vkey, false);
-         Sleep(tiny_delay_time);
-         SendKey(down_vkey, true);
-         SendKey(cast_vkey, true);
-     }
+    if (input.vkCode == VK_SHIFT && input.scanCode == 0x2A) return VK_LSHIFT;
+    return input.vkCode;
 }
 
 
@@ -202,14 +285,6 @@ void keyboard_continue_proc() {
 LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPARAM l_param) {
     // 忽略系统消息等其他事件
     if (n_code < 0) {
-        return CallNextHookEx(keyboard_hook, n_code, w_param, l_param);
-    }
-
-    // 前台窗口检测
-    foreground_window_check();
-
-    // 比较窗口标题
-    if (!silk_song_game_active) {
         return CallNextHookEx(keyboard_hook, n_code, w_param, l_param);
     }
 
@@ -223,79 +298,98 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
         return CallNextHookEx(keyboard_hook, n_code, w_param, l_param);
     }
 
+    // 钩子只读取缓存状态，窗口查询由主循环按间隔处理。
+    if (!silk_song_game_active) {
+        return CallNextHookEx(keyboard_hook, n_code, w_param, l_param);
+    }
+
+    // NumLock 转换产生的临时 Shift 事件不是实体松手，不能结束/重启冲刺。
+    if ((p->vkCode == VK_SHIFT || p->vkCode == VK_LSHIFT || p->vkCode == VK_RSHIFT) &&
+        (p->scanCode == 0x22A || p->scanCode == 0x236 ||
+         ((p->flags & LLKHF_EXTENDED) && (p->scanCode == 0x2A || p->scanCode == 0x36)))) {
+        return 1;
+    }
+    const DWORD vk = source_key(*p);
+
     if (w_param == WM_KEYDOWN || w_param == WM_SYSKEYDOWN) {
         // 处理按键按下事件
-        switch (p->vkCode) {
+        switch (vk) {
             // case ' ': // 跳跃
             //     SendKey(jump_vkey, false);
             //     return 1;
 
         case 'S': // 下  下看
-            SendKey(down_vkey, false);
+            s = true;
+            sync_held_keys();
             return 1;
 
         case 'W': // 上  向上看、交互
-            SendKey(up_vkey, false);
+            w = true;
+            sync_held_keys();
             return 1;
 
         case 'A': // 左移动
-            a = true;
-            moving_left = true;
-            moving_right = false;
+            if (!a) {
+                a = true;
+                moving_left = true;
+                moving_right = false;
+            }
+            sync_horizontal_keys();
             return 1;
 
         case 'D': // 右移动
-            d = true;
-            moving_right = true;
-            moving_left = false;
+            if (!d) {
+                d = true;
+                moving_right = true;
+                moving_left = false;
+            }
+            sync_horizontal_keys();
             return 1;
 
-        //case VK_NUMPAD6: 
-        //    SendKey(focus_vkey, false);
-        //    return 1;
+        case VK_NUMPAD6:
+            pad6 = true;
+            sync_held_keys();
+            return 1;
+
+        case VK_LSHIFT:
+            Lshift = true;
+            sync_held_keys();
+            return 1;
 
         case VK_NUMPAD7: // 上劈
             pad7 = true;
+            sync_held_keys();
             return 1;
 
         case VK_NUMPAD4: // 横批
             pad4 = true;
-            charge_mode = false;
-            return 1;
-
-        case VK_NUMPAD1: // 剑技蓄力
-            SendKey(nail_vkey, true);
-            Sleep(tiny_delay_time);
-            SendKey(nail_vkey, false);
-            charge_mode = true;
+            sync_held_keys();
             return 1;
 
         case VK_NUMPAD0: // 下劈
             pad0 = true;
+            sync_held_keys();
             return 1;
 
         case VK_NUMPAD8: // 道具1
             pad8 = true;
+            sync_held_keys();
             return 1;
 
         case VK_NUMPAD5: // 技能
             pad5 = true;
+            sync_held_keys();
             return 1;
 
-         case VK_NUMPAD2: // 道具2
-             pad2 = true;
-             return 1;
+        case VK_NUMPAD2: // 道具2
+            pad2 = true;
+            sync_held_keys();
+            return 1;
 
-         case VK_NUMPAD3: // 下冲 - 一次性触发下冲（发送按下+释放）
-             // 发送向下 + 冲刺 的按下并立即释放，避免在 keyboard_continue_proc 中循环触发
-             SendKey(down_vkey, false);
-             SendKey(dash_vkey, false);
-             Sleep(tiny_delay_time);
-             SendKey(dash_vkey, true);
-             SendKey(down_vkey, true);
-             // 不设置 pad3 为 true，这样不会在循环中重复触发
-             pad3 = false;
-             return 1;
+        case VK_NUMPAD3: // 按住下冲，松开释放
+            pad3 = true;
+            sync_held_keys();
+            return 1;
 
         case VK_NUMPAD9: // 小地图
         // case VK_DECIMAL: // 小地图
@@ -307,8 +401,7 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             return 1;
 
         case VK_RETURN: // 飞针
-		case VK_LSHIFT:
-            SendKey('K', false);
+            SendKey(super_dash_vkey, false);
             return 1;
 
         // case VK_ADD: // 小键盘加号 琴
@@ -322,105 +415,125 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
             return 1;
 
         case 'Q':
-            SendKey(right_vkey, true);
-            SendKey(left_vkey, false);
-            Sleep(back_delay_time);
-            SendKey(nail_vkey, false);
-            Sleep(tiny_delay_time);
-            SendKey(nail_vkey, true);
-            SendKey(left_vkey, true);
+            if (!q_pressed) {
+                q_pressed = true;
+                begin_back_nail(-1);
+            }
             return 1;
 
         case 'E':
-            SendKey(left_vkey, true);
-            SendKey(right_vkey, false);
-            Sleep(back_delay_time);
-            SendKey(nail_vkey, false);
-            Sleep(tiny_delay_time);
-            SendKey(nail_vkey, true);
-            SendKey(right_vkey, true);
+            if (!e_pressed) {
+                e_pressed = true;
+                begin_back_nail(1);
+            }
             return 1;
-
         case VK_CAPITAL:
-            SendKey(right_vkey, true);
-            SendKey(left_vkey, false);
-            Sleep(back_delay_time);
-            SendKey(dash_vkey, false);
-            Sleep(tiny_delay_time);
-            SendKey(dash_vkey, true);
-            SendKey(left_vkey, true);
+            if (!caps_pressed) {
+                caps_pressed = true;
+                begin_back_dash(-1);
+            }
             return 1;
 
         case 'F':
-            SendKey(left_vkey, true);
-            SendKey(right_vkey, false);
-            Sleep(back_delay_time);
-            SendKey(dash_vkey, false);
-            Sleep(tiny_delay_time);
-            SendKey(dash_vkey, true);
-            SendKey(right_vkey, true);
+            if (!f_pressed) {
+                f_pressed = true;
+                begin_back_dash(1);
+            }
             return 1;
-
         default: break;
         }
     }
     if (w_param == WM_KEYUP || w_param == WM_SYSKEYUP) {
         // 处理按键抬起事件
-        switch (p->vkCode) {
+        switch (vk) {
             // case ' ':
             //     SendKey(jump_vkey, true);
             //     return 1;
 
             case 'S':
-                SendKey(down_vkey, true);
+                s = false;
+                sync_held_keys();
                 return 1;
 
             case 'W':
-                SendKey(up_vkey, true);
+                w = false;
+                sync_held_keys();
                 return 1;
 
             case 'A':
                 a = false;
+                sync_horizontal_keys();
                 return 1;
 
             case 'D':
                 d = false;
+                sync_horizontal_keys();
                 return 1;
 
-            //case VK_NUMPAD6: 
-            //    SendKey(focus_vkey, true);
-            //    return 1;
+            case 'Q':
+                q_pressed = false;
+                update_back_nail();
+                return 1;
+
+            case 'E':
+                e_pressed = false;
+                update_back_nail();
+                return 1;
+
+            case VK_NUMPAD6:
+                pad6 = false;
+                sync_held_keys();
+                return 1;
+
+            case VK_LSHIFT:
+                Lshift = false;
+                sync_held_keys();
+                return 1;
+
+            case VK_CAPITAL:
+                caps_pressed = false;
+                update_back_dash();
+                return 1;
+
+            case 'F':
+                f_pressed = false;
+                update_back_dash();
+                return 1;
 
             case VK_NUMPAD7: // 上劈
                 pad7 = false;
+                sync_held_keys();
                 return 1;
 
             case VK_NUMPAD4: // 横批
                 pad4 = false;
-                return 1;
-
-            case VK_NUMPAD1: // 剑技蓄力
+                sync_held_keys();
                 return 1;
 
             case VK_NUMPAD0: // 下劈
                 pad0 = false;
+                sync_held_keys();
                 return 1;
 
             case VK_NUMPAD8: // 道具1
                 pad8 = false;
+                sync_held_keys();
                 return 1;
 
             case VK_NUMPAD5: // 技能
                 pad5 = false;
+                sync_held_keys();
                 return 1;
 
-             case VK_NUMPAD2: // 道具2
-                 pad2 = false;
-                 return 1;
+            case VK_NUMPAD2: // 道具2
+                pad2 = false;
+                sync_held_keys();
+                return 1;
 
-             case VK_NUMPAD3: // 下冲
-                 pad3 = false;
-                 return 1;
+            case VK_NUMPAD3: // 下冲
+                pad3 = false;
+                sync_held_keys();
+                return 1;
 
             case VK_NUMPAD9: //小地图
             // case VK_DECIMAL:
@@ -430,8 +543,7 @@ LRESULT CALLBACK keyboard_proc(const int n_code, const WPARAM w_param, const LPA
                 return 1;
 
             case VK_RETURN:
-            case VK_LSHIFT:
-                SendKey('K', true);
+                SendKey(super_dash_vkey, true);
                 return 1;
 
             case VK_END:
@@ -484,7 +596,7 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
         L"丝之歌按键扩展（此工具免费）\n"
         L"首次使用前修改丝之歌按键键位为：\n"
         L"WASD 上左下右，空格跳跃，攻击4，技能5\n"
-        L"飞针K，冲刺Lshift, 地图tap, 工具栏R\n"
+        L"飞针K，冲刺小键盘6，地图Tab，工具栏R\n"
         L"\n"
         L"使用：\n"
         L"横向移动添加覆盖功能,AD同时按住人物不会不动,会以后按的键的方向为准\n"
@@ -492,15 +604,15 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
         L"(以下数字均代指小键盘数字键,开启本程序时最好确保小键盘灯常量(数字模式))\n"
         L"4劈砍 7上劈 0下劈 (为此而生)\n"
         L"5技能 8道具1 2道具2\n"
-        L"以上劈砍和魔法均可自动连发（配合快劈，快冲效果更佳）\n"
-        L"按1蓄力剑技启动自动蓄力模式，按4普攻取消自动蓄力模式\n"
-        L"1为自动蓄力剑技，蓄力完成后按1、7、0可释放对应剑技，释放后无缝自动蓄力下一次\n"
+        L"攻击、技能和下冲均随按随放，不再自动连发\n"
+        L"按住4蓄力，松开释放剑技\n"
+        L"按住7上劈、0下劈可蓄力，松开释放\n"
         L"3下冲\n"
+        L"6或左Shift冲刺，按住长冲、松开停止\n"
         L"\n"
-        L"按住D连点Q 保持右移同时左劈\n"
-        L"按住A连点E 保持左移同时右劈\n"
+        L"Q向左回身劈，E向右回身劈；按住可蓄力，松开恢复原移动方向\n"
         L"右走时按Caps左冲，左走时按F右冲\n"
-        L"回身劈，回身冲只建议点按，长按会累积延迟导致松开后还会继续劈砍或冲刺一段时间\n"
+        L"回身劈和回身冲刺每次按下只启动一次，均支持长按\n"
         L"\n"
         L"\n"
         L"                                                                                             ------ made by jackens"
@@ -535,6 +647,7 @@ LRESULT CALLBACK wnd_proc(const HWND hwnd, const UINT msg, const WPARAM w_param,
         break;
 
     case WM_DESTROY:
+        release_held_keys();
         // 删除字体资源
         if (hFont != nullptr) {
             DeleteObject(hFont);
@@ -613,10 +726,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         0 // 监听窗口句柄(NULL为全局监听)
     );
 
-    //缩减键盘重复延时
-    SystemParametersInfo(SPI_SETKEYBOARDDELAY, 0, 0, SPIF_SENDWININICHANGE);
-    //加快按键重复速度
-    SystemParametersInfo(SPI_SETKEYBOARDSPEED, 31, 0, SPIF_SENDWININICHANGE);
+    // 不修改系统全局键盘重复速度和延时。
 
     if (keyboard_hook == nullptr) {
         WCHAR text[256];
@@ -625,26 +735,24 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         return 1;
     }
 
-    // 5. 消息循环
-    // while (GetMessage(&msg, nullptr, 0, 0) > 0) {
-    //     TranslateMessage(&msg);
-    //     DispatchMessage(&msg);
-    // }
-
-    // 兼容消息循环和按键事件处理
-    while (true) {
-        if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT) break;
+    // 先处理输入消息；仅在窗口检查或回身状态到期时主动唤醒。
+    keyboard_continue_proc();
+    bool quitting = false;
+    while (!quitting) {
+        // 分批处理，既优先响应输入，也避免消息繁忙时饿死回身定时处理。
+        for (int count = 0; count < 32 && PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE); ++count) {
+            if (msg.message == WM_QUIT) {
+                quitting = true;
+                break;
+            }
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-        else {
-            // 消息循环外处理按键事件，防止事件阻塞
-            keyboard_continue_proc();
-            Sleep(16); // 防止CPU占用过高
-        }
+        if (quitting) break;
+        keyboard_continue_proc();
+        // 新输入会立即唤醒；空闲或普通长按不再每 16ms 轮询。
+        MsgWaitForMultipleObjectsEx(0, nullptr, next_wait_time(), QS_ALLINPUT, MWMO_INPUTAVAILABLE);
     }
-
     // 清理资源
     if (keyboard_hook) {
         UnhookWindowsHookEx(keyboard_hook);
