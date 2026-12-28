@@ -23,3 +23,5 @@ SilkSongKeyExtension/.idea/
 *.obj
 *.lib
 *.pdb
+
+.images.jpg
