@@ -60,7 +60,7 @@ To build from source, open `SilkSongKeyExtension.sln` in Visual Studio, select *
 | Attack | Keypad 4 |
 | Skill | Keypad 5 |
 | Sprint | Keypad 6 |
-| Harpoon | K |
+| Harpoon | Keypad Enter |
 | Quick map | Tab |
 | Tool inventory | R |
 
@@ -76,7 +76,7 @@ Set other bindings as needed, avoiding Keypad 0, 1, 2, 3, 7, 8, 9, Enter, CapsLo
 | Keypad 5 / 8 / 2 | Skill / Skill + Up / Skill + Down |
 | Keypad 6 or Left Shift | Sprint |
 | Keypad 3 | Downward sprint |
-| Keypad Enter | Harpoon |
+| Keypad Enter or Left Control| Harpoon |
 | Tab or Keypad 9 | Quick map |
 | R or End | Tool inventory |
 | Q / E | Turn left / right and attack |

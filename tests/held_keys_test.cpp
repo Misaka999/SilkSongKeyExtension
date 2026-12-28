@@ -13,7 +13,8 @@ DWORD test_time = 1000;
 int window_checks = 0;
 DWORD WINAPI TestTickCount() { return test_time; }
 
-void WINAPI RecordKey(BYTE vk, BYTE, DWORD flags, ULONG_PTR) {
+void WINAPI RecordKey(BYTE vk, BYTE scan, DWORD flags, ULONG_PTR) {
+    if (vk == VK_RETURN) assert(scan == 0x1C && (flags & KEYEVENTF_EXTENDEDKEY));
     events.emplace_back(vk, (flags & KEYEVENTF_KEYUP) != 0);
 }
 HWND WINAPI TestForeground() {
@@ -52,6 +53,19 @@ void expect(std::initializer_list<Event> expected) {
 int main() {
     foreground_window_check();
     assert(next_wait_time() == window_check_interval);
+    for (DWORD source : {VK_RETURN, VK_LCONTROL}) {
+        key(source);
+        key(source);
+        expect({{VK_RETURN, false}});
+        key(source, true);
+        expect({{VK_RETURN, true}});
+    }
+    key(VK_RETURN, false, 0x1C, LLKHF_EXTENDED);
+    key(VK_LCONTROL);
+    key(VK_RETURN, true, 0x1C, LLKHF_EXTENDED);
+    expect({{VK_RETURN, false}});
+    release_held_keys();
+    expect({{VK_RETURN, true}});
     // Every mapped combination follows actual down/up, including release order
     const struct { DWORD source; BYTE direction; BYTE action; } mappings[] = {
         {VK_NUMPAD0, 'S', VK_NUMPAD4}, {VK_NUMPAD7, 'W', VK_NUMPAD4},
