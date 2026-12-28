@@ -1,13 +1,12 @@
 using System;
 using SilkSongKeyExtensionMod;
 
-internal static class InputModelTests
-{
-    private static void Check(bool condition, string description)
-    { if (!condition) throw new Exception(description); }
+internal static class InputModelTests{
+    private static void Check(bool condition, string description){ 
+        if (!condition) throw new Exception(description); 
+    }
     private static bool Get(InputModel m, Command c) => m.State[(int)c];
-    public static void Main()
-    {
+    public static void Main(){
         var m = new InputModel();
         var k = new InputModel.Keys { DownAttack = true };
         m.Step(k, 0, .02);
@@ -26,8 +25,7 @@ internal static class InputModelTests
         k.Dash = false;
         m.Step(k, 5.01, .02);
         Check(!Get(m, Command.Dash), "Dash releases immediately");
-        foreach (bool attack in new[] { false, true })
-        {
+        foreach (bool attack in new[] { false, true }){
             m.Reset();
             k = new InputModel.Keys { A = true };
             m.Step(k, 0, .02);
