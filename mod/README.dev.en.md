@@ -1,4 +1,4 @@
-# SilkSong Key Extension Mod — 0.7.6
+# SilkSong Key Extension Mod — 0.7.7
 
 Developer documentation: [简体中文](README.dev.zh-CN.md) | English
 
@@ -63,8 +63,9 @@ Config section and key names remain unchanged, existing configuration needs no m
 | CapsLock / F | Turn left/right and sprint |
 | In-game harpoon or Left Ctrl | Harpoon |
 | In-game quick map or Keypad 9 | Quick map |
+| In-game inventory key or End | Open or close the inventory |
 
-Other actions retain their native bindings; mappings are suspended in menus, while paused, and when unfocused, preserving native menu input without changing or saving game bindings
+Other actions retain their native bindings; only the inventory shortcut stays active inside the inventory. Mappings are suspended in other menus, while paused, and when unfocused, preserving native menu input without changing or saving game bindings
 
 Turnaround actions first supply the direction, then wait for the default 20ms before issuing the action; game updates advance the wait without Sleep
 
@@ -76,7 +77,7 @@ Use **F1 → SilkSong Key Extension → Features** in Configuration Manager to e
 
 | Setting | Scope |
 | --- | --- |
-| ExtraBindings | Extra horizontal attack and skill bindings, plus alternate sprint, harpoon, and quick-map bindings; native bindings remain available when disabled |
+| ExtraBindings | Extra horizontal attack and skill bindings, plus alternate sprint, harpoon, quick-map, and inventory bindings; native bindings remain available when disabled |
 | LastDirectionWins | Gives the most recently pressed horizontal direction priority; when disabled, both inputs pass to the game |
 | DirectionalAttacks | Upward/downward attack combinations |
 | DirectionalSkills | Skill + Up / Skill + Down combinations |
@@ -102,6 +103,7 @@ In Configuration Manager, select **SilkSong Key Extension → Keys** to change b
 [Keys]
 DownAttack = J
 NeedleAlternate = LeftControl
+InventoryAlternate = End
 UpAttack = U
 DashAlternate = LeftShift
 TurnAttackLeft = Q
@@ -133,13 +135,13 @@ Before game input initializes, only internal mod conflicts are checked and the i
 
 Each frame reads the current HeroActions keyboard binding sources directly, including native multi-key bindings, rather than reading previous-frame action states that may contain mod output
 
-Changing direction, attack, sprint, skill, harpoon, or quick-map bindings in game takes effect automatically; **extra Keys bindings remain active**, without reconfiguring the output of combination actions
+Changing direction, attack, sprint, skill, harpoon, quick-map, or inventory bindings in game takes effect automatically; **extra Keys bindings remain active**, without reconfiguring the output of combination actions
 
 The follow-native-bindings switch has been removed and its old configuration value no longer affects behavior; horizontal attacks and skills always retain native bindings, with mod bindings providing extra input
 
-Primary direction, sprint, harpoon, and quick-map bindings come from the game; legacy configuration values are retained only for compatibility
+Primary direction, sprint, harpoon, quick-map, and inventory bindings come from the game; legacy configuration values are retained only for compatibility
 
-Mouse, controller, jumping, R tool actions, and other actions outside the mod's scope remain under game control; the mod does not modify saved game bindings and suspends extra mappings in menus and during native key capture
+Mouse, controller, jumping, and other actions outside the mod's scope remain under game control; the mod does not modify saved game bindings and suspends extra mappings during native key capture. `InventoryAlternate` adds input to `HeroActions.OpenInventory` during gameplay and while `isInventoryOpen` is true. Set it to `None` to disable the alternate key
 
 `[General] Enabled` is the master switch, and `TurnDelayMs` controls turnaround waiting time; neither requires rebuilding
 

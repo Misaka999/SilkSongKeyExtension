@@ -7,7 +7,7 @@ using InControl;
 using UnityEngine;
 
 namespace SilkSongKeyExtensionMod{
-    [BepInPlugin(Id, "SilkSong Key Extension", "0.7.6")]
+    [BepInPlugin(Id, "SilkSong Key Extension", "0.7.7")]
     public sealed class Plugin : BaseUnityPlugin{
         public const string Id = "io.github.misaka.silksongkeyextension";
         internal static Plugin Instance;
@@ -54,7 +54,7 @@ namespace SilkSongKeyExtensionMod{
             Config.SettingChanged += OnSettingChanged;
             harmony = new Harmony(Id);
             harmony.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Input-layer mod loaded. Version 0.7.6. Press F2 (default) for standalone settings. Close the standalone EXE before playing");
+            Logger.LogInfo("Input-layer mod loaded. Version 0.7.7. Press F2 (default) for standalone settings. Close the standalone EXE before playing");
         }
 
         private void ResetInput() { frame = -1; model.Reset(); }
@@ -168,7 +168,18 @@ namespace SilkSongKeyExtensionMod{
             held = false;
             var actions = action.Owner as HeroActions;
             // The game can create multiple HeroActions sets during startup
-            if (actions == null || actions != GameActions || !Sample(actions) || actions.IsListeningForBinding) return false;
+            if (actions == null || actions != GameActions) return false;
+            if (action == actions.OpenInventory){
+                var gm = GameManager.SilentInstance;
+                if (enabledSetting.Value && Application.isFocused && gm != null && !actions.IsListeningForBinding){
+                    held = features.Read().AddInventoryPress(
+                        gm.GameState == GlobalEnums.GameState.PLAYING && !gm.isPaused,
+                        gm.playerData != null && gm.playerData.isInventoryOpen,
+                        keys.InventoryHeld, NativeHeld(action));
+                }
+                return false; // InControl still handles the game's inventory key
+            }
+            if (!Sample(actions) || actions.IsListeningForBinding) return false;
             Command command;
             if (action == actions.Left) command = Command.Left;
             else if (action == actions.Right) command = Command.Right;

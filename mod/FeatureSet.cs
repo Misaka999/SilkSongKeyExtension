@@ -15,7 +15,7 @@ namespace SilkSongKeyExtensionMod{
                 case "DownDash": return nameof(DownDash);
                 case "TurnAttackLeft": case "TurnAttackRight": return nameof(TurnAttack);
                 case "TurnDashLeft": case "TurnDashRight": return nameof(TurnDash);
-                case "Attack": case "Skill": case "DashAlternate": case "NeedleAlternate": case "MapAlternate":
+                case "Attack": case "Skill": case "DashAlternate": case "NeedleAlternate": case "MapAlternate": case "InventoryAlternate":
                     return nameof(ExtraBindings);
                 default: return null;
             }
@@ -32,6 +32,10 @@ namespace SilkSongKeyExtensionMod{
                 default: return false;
             }
         }
+
+        // Opening inventory pauses gameplay. Keep only this shortcut available to close it
+        public bool AddInventoryPress(bool playing, bool inventoryOpen, bool alternateHeld, bool nativeHeld)
+            => ExtraBindings && (playing || inventoryOpen) && alternateHeld && !nativeHeld;
 
         public InputModel.Keys Filter(InputModel.Keys k){
             if (!ExtraBindings){

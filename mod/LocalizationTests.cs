@@ -38,6 +38,8 @@ internal static class LocalizationTests{
             Check(LocalText.NativeLabel("Custom Action") == "Custom Action", "Unknown action names are preserved");
             Check(LocalText.Label("UpSkill") == (zh ? "技能+上" : "Skill + Up") &&
                 LocalText.Label("DownSkill") == (zh ? "技能+下" : "Skill + Down"), "Directional skills");
+            Check(LocalText.Label("InventoryAlternate") == (zh ? "物品栏备用键" : "Alternate inventory") &&
+                LocalText.DefaultKeyCaption("End").Contains("End"), "Inventory key labels");
             Check(LocalText.KeysHelp.Contains("None"), "Shared key help");
             Check(LocalText.DefaultKeyCaption("Keypad7").Contains(zh ? "小键盘 7" : "Keypad 7") &&
                 LocalText.DefaultKeyCaption("LeftControl").Contains(zh ? "左 Ctrl" : "Left Ctrl") &&
@@ -49,7 +51,7 @@ internal static class LocalizationTests{
             new[]{"General", "Language", "SettingsHotkey", "Enabled", "TurnDelayMs", "ShowBindingConflicts"},
             new[]{"Features", "ExtraBindings", "LastDirectionWins", "DirectionalAttacks", "DirectionalSkills", "DownDash", "TurnAttack", "TurnDash"},
             new[]{"Keys", "Left", "Right", "Up", "Down", "Attack", "UpAttack", "DownAttack", "Dash", "DashAlternate", "DownDash",
-                "Skill", "UpSkill", "DownSkill", "TurnAttackLeft", "TurnAttackRight", "TurnDashLeft", "TurnDashRight", "Needle", "NeedleAlternate", "Map", "MapAlternate"},
+                "Skill", "UpSkill", "DownSkill", "TurnAttackLeft", "TurnAttackRight", "TurnDashLeft", "TurnDashRight", "Needle", "NeedleAlternate", "Map", "MapAlternate", "InventoryAlternate"},
             new[]{"Binding conflicts", "Report"}, new[]{"Native bindings", "GameBindings"}
         };
         foreach (var group in groups){

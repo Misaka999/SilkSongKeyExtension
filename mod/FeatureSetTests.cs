@@ -7,6 +7,11 @@ internal static class FeatureSetTests{
 
     public static void Main(){
         var settings = FeatureSet.All;
+        Check(settings.AddInventoryPress(true, false, true, false), "End opens inventory during gameplay");
+        Check(settings.AddInventoryPress(false, true, true, false), "End closes inventory while gameplay is paused");
+        Check(!settings.AddInventoryPress(false, false, true, false), "Ordinary pause menus ignore End");
+        Check(!settings.AddInventoryPress(true, false, false, false), "Released or unbound key adds no input");
+        Check(!settings.AddInventoryPress(true, false, true, true), "Do not duplicate native inventory input");
         var input = new InputModel.Keys { DownAttack = true, UpSkill = true, DownDash = true,
             Q = true, F = true, A = true, Attack = true, Dash = true, Skill = true, Map = true };
         var output = settings.Filter(input);
@@ -32,6 +37,9 @@ internal static class FeatureSetTests{
         Check(!output.F && output.Q && output.Dash, "Turn dash switch is independent");
 
         settings = FeatureSet.All; settings.ExtraBindings = false;
+        Check(!settings.AddInventoryPress(true, false, true, false) &&
+            !settings.AddInventoryPress(false, true, true, false) && !settings.AllowsBinding("InventoryAlternate"),
+            "Disabling extras removes inventory input and conflict markers");
         output = settings.Filter(input);
         Check(!output.A && !output.Attack && !output.Dash && !output.Skill && !output.Map &&
             output.DownAttack && output.UpSkill && output.DownDash && output.Q && output.F,
@@ -76,7 +84,7 @@ internal static class FeatureSetTests{
                 "Native actions are never suppressed or duplicated by ordinary extra bindings");
         foreach (var key in new[] { "UpAttack", "DownAttack", "UpSkill", "DownSkill", "DownDash",
             "TurnAttackLeft", "TurnAttackRight", "TurnDashLeft", "TurnDashRight", "Attack", "Skill",
-            "DashAlternate", "NeedleAlternate", "MapAlternate" })
+            "DashAlternate", "NeedleAlternate", "MapAlternate", "InventoryAlternate" })
             Check(settings.AllowsBinding(key), "Missing feature group: " + key);
         foreach (var key in new[] { "Left", "Right", "Up", "Down", "Dash", "Needle", "Map" })
             Check(FeatureSet.BindingGroup(key) == null, "Native keys stay out of mod editors");

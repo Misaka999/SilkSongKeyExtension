@@ -1,10 +1,12 @@
 # SilkSong Key Extension
 
-A keybinding mod for Hollow Knight: Silksong · **v0.7.6**
+A keybinding mod for Hollow Knight: Silksong · **v0.7.7**
 
 English | [简体中文](README.zh-CN.md)
 
-Use a single key for upward/downward attacks, directional skills, and turnaround actions. Customize your keys, and optionally give the last horizontal direction priority. Enable only the features you want
+Bind a single key to attack up or down, aim a skill or tool up or down, sprint downward, or turn around and attack or sprint. Customize your bindings and set alternate keys. With last-input priority (SOCD) enabled, holding both left and right moves you in the direction you pressed last
+
+Enable only the features you want
 
 ## Installation
 
@@ -45,12 +47,13 @@ Copy only the mod DLL, not test executables or game dependencies. Please verify 
 | CapsLock / F | Turn left/right and sprint |
 | In-game harpoon or Left Ctrl | Harpoon |
 | In-game quick map or Keypad 9 | Quick map |
+| In-game inventory key or End | Open or close the inventory |
 
 Holding an attack key keeps attack input held; releasing it releases the input so the game can handle charged attacks, including the Architect Crest's charged downward attack. Sprint input also follows your press and release. Actual movement, distance, and available actions depend on the game, equipped crest, and current state. The mod does not provide automatic rapid-fire attacks
 
 Turnaround keys first supply a direction, then perform the action. Hold to maintain attack or sprint input; release to restore your current movement direction. The default turnaround delay is **20ms**, adjustable under **General**. Very short taps retain at least approximately **16ms** of action input; actual timing follows game updates
 
-Jumping, tool controls, and other actions not listed above keep their in-game bindings. Extra mappings pause in menus, while paused or unfocused, and while the game is listening for a new binding
+Jumping, tool controls, and other actions not listed above keep their in-game bindings. Only the inventory shortcut stays active inside the inventory. Extra mappings pause in other menus, while paused or unfocused, and while the game is listening for a new binding
 
 ## How to use turnaround attacks and sprints
 
@@ -83,7 +86,8 @@ Press F2 to use the mouse without pausing. The game keeps running while the wind
 
 In F2, use **Features** to turn features on or off and **Keys** to change their bindings. For WASD movement, assign those directions in the game controls menu
 
-- Set directions and primary sprint, harpoon and quick map keys in the game. Set alternate keys in the mod. The alternate harpoon key defaults to Left Ctrl. Updates preserve your saved bindings
+- Set directions and primary sprint, harpoon, quick map and inventory keys in the game. Set alternate keys in the mod. The alternate harpoon key defaults to Left Ctrl. Updates preserve your saved bindings
+- Press `End` again to close the inventory. The in-game key is still valid
 - Select `None` to disable an extra binding. This does not remove an in-game binding
 - Each entry selects one key. Directional combos are handled automatically; you do not need to specify the game's direction keys.
 - Assigning one key to several actions may trigger them together. Check the conflict report when making changes
@@ -104,10 +108,10 @@ Open **Features**. All switches are enabled by default. Turning a feature off do
 
 | Switch | What it controls |
 | --- | --- |
-| Extra bindings (`ExtraBindings`) | Extra attack and skill keys plus alternate sprint, harpoon, and quick map keys; disabling removes only these extra inputs and leaves native bindings active |
+| Extra bindings (`ExtraBindings`) | Extra attack and skill keys plus alternate sprint, harpoon, quick map, and inventory keys; disabling removes only these extra inputs and leaves native bindings active |
 | Last direction wins (`LastDirectionWins`) | Whether the last horizontal direction takes priority when both are held; disabling leaves both inputs for the game to handle |
 | Directional attacks (`DirectionalAttacks`) | Upward/downward attack combos |
-| Directional skills (`DirectionalSkills`) | Skill + Up and Skill + Down |
+| Upward/downward skills and tools (`DirectionalSkills`) | Skill + Up and Skill + Down |
 | Downward sprint (`DownDash`) | Down + sprint |
 | Turnaround attacks (`TurnAttack`) | Left/right turnaround attacks |
 | Turnaround sprints (`TurnDash`) | Left/right turnaround sprints |
@@ -156,6 +160,7 @@ SettingsHotkey = F2
 [Keys]
 DownAttack = J
 NeedleAlternate = LeftControl
+InventoryAlternate = End
 ```
 
 These are example entries to change, not a replacement for the entire file. `Keypad0` means numeric keypad 0, `Alpha0` means number-row 0, `LeftShift` means Left Shift, and `LeftControl` means Left Ctrl. Config section and key names stay in English regardless of the interface language.
@@ -174,7 +179,7 @@ Check that the mod loaded, try Fn + F2, and check whether `[General] SettingsHot
 
 **The mod does not work**
 
-Check the DLL location, the main enable switch, the relevant feature switch, and whether the key is set to `None`. In `BepInEx/LogOutput.log`, look for `Loading [SilkSong Key Extension 0.7.6]` and `Input-layer mod loaded`. Keep the log when reporting any exception associated with this mod.
+Check the DLL location, the main enable switch, the relevant feature switch, and whether the key is set to `None`. In `BepInEx/LogOutput.log`, look for `Loading [SilkSong Key Extension 0.7.7]` and `Input-layer mod loaded`. Keep the log when reporting any exception associated with this mod.
 
 **A key still works after I disable its binding**
 

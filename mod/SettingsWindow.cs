@@ -15,7 +15,7 @@ namespace SilkSongKeyExtensionMod{
             "Attack", "AttackAlternate", "UpAttack", "UpAttackAlternate", "DownAttack", "DownAttackAlternate",
             "Skill", "SkillAlternate", "UpSkill", "UpSkillAlternate", "DownSkill", "DownSkillAlternate",
             "Dash", "DashAlternate", "DownDash", "DownDashAlternate",
-            "Needle", "NeedleAlternate", "Map", "MapAlternate",
+            "Needle", "NeedleAlternate", "Map", "MapAlternate", "InventoryAlternate",
             "TurnAttackLeft", "TurnAttackLeftAlternate", "TurnAttackRight", "TurnAttackRightAlternate",
             "TurnDashLeft", "TurnDashLeftAlternate", "TurnDashRight", "TurnDashRightAlternate"
         };

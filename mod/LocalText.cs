@@ -57,7 +57,7 @@ namespace SilkSongKeyExtensionMod{
             {"ExtraBindings", new[]{"普通扩展键位", "Extra bindings"}},
             {"LastDirectionWins", new[]{"左右后按优先", "Last direction wins"}},
             {"DirectionalAttacks", new[]{"上/下劈组合键", "Directional attacks"}},
-            {"DirectionalSkills", new[]{"方向技能组合键", "Directional skills"}},
+            {"DirectionalSkills", new[]{"上下技能/工具组合键", "Directional skills"}},
             {"TurnAttack", new[]{"回身劈", "Turnaround attacks"}},
             {"TurnDash", new[]{"回身冲刺", "Turnaround sprints"}},
             {"Left", new[]{"左", "Left"}}, {"Right", new[]{"右", "Right"}},
@@ -72,10 +72,12 @@ namespace SilkSongKeyExtensionMod{
             {"TurnDashLeft", new[]{"向左回身冲刺", "Turn left and sprint"}},
             {"TurnDashRight", new[]{"向右回身冲刺", "Turn right and sprint"}},
             {"Needle", new[]{"飞针", "Harpoon"}}, {"NeedleAlternate", new[]{"飞针备用键", "Alternate harpoon"}},
-            {"Map", new[]{"快速地图", "Quick map"}}, {"MapAlternate", new[]{"快速地图备用键", "Alternate quick map"}}
+            {"Map", new[]{"快速地图", "Quick map"}}, {"MapAlternate", new[]{"快速地图备用键", "Alternate quick map"}},
+            {"InventoryAlternate", new[]{"物品栏备用键", "Alternate inventory"}}
         };
         // InControl names can contain spaces or underscores (e.g. Dream Nail).
         private static readonly Dictionary<string, string[]> NativeLabels = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) {
+            {"Attack", new[]{"攻击", "Attack"}},
             {"Jump", new[]{"跳跃", "Jump"}},
             {"DreamNail", new[]{"织忆弦针", "Needolin"}},
             {"Cast", new[]{"缚丝", "Bind"}},
@@ -108,8 +110,8 @@ namespace SilkSongKeyExtensionMod{
             {"General.Enabled", "Enable gameplay key mapping. Menus keep their original bindings"},
             {"General.TurnDelayMs", "Nonblocking delay before a turnaround action"},
             {"General.ShowBindingConflicts", "Show binding conflict warnings. Warnings never change or block bindings"},
-            {"Features.ExtraBindings", "Extra horizontal attack and skill keys, plus alternate sprint, harpoon and quick map keys. Turning this off disables only these extra bindings. In-game bindings always remain active. Directional combos and turnarounds remain independently available"},
-            {"Features.LastDirectionWins", "When both horizontal directions are held, use the most recently pressed. Turn off to forward both to the game. Turnaround directions are unaffected"},
+            {"Features.ExtraBindings", "Extra horizontal attack and skill keys, plus alternate sprint, harpoon, quick map and inventory keys. Turning this off disables only these extra bindings. In-game bindings always remain active. Directional combos and turnarounds remain independently available"},
+            {"Features.LastDirectionWins", "When both horizontal directions are held, use the most recently pressed instead of stopping. Turn off to forward both to the game. Turnaround directions are unaffected"},
             {"Features.DirectionalAttacks", "Use a single key for an upward or downward attack"},
             {"Features.DirectionalSkills", "Use a single key for Skill + Up or Skill + Down"},
             {"Features.DownDash", "Press down and sprint with one key"},
@@ -124,7 +126,8 @@ namespace SilkSongKeyExtensionMod{
             {"Keys.TurnAttackLeft", "Turn left and attack"}, {"Keys.TurnAttackRight", "Turn right and attack"},
             {"Keys.TurnDashLeft", "Turn left and sprint"}, {"Keys.TurnDashRight", "Turn right and sprint"},
             {"Keys.Needle", "Harpoon"}, {"Keys.NeedleAlternate", "Alternate harpoon key. Defaults to Left Ctrl. The in-game harpoon key stays active"},
-            {"Keys.Map", "Quick map"}, {"Keys.MapAlternate", "Alternate quick map key"}
+            {"Keys.Map", "Quick map"}, {"Keys.MapAlternate", "Alternate quick map key"},
+            {"Keys.InventoryAlternate", "Open or close the inventory with End by default. Choose None to disable only this extra key"}
         };
         public static string EnglishDescription(string section, string key) => Descriptions[section + "." + key];
     }

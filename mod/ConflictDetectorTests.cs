@@ -15,6 +15,10 @@ internal static class ConflictDetectorTests{
         Count(0, Bind("None", "DownAttack"), Bind("None", "Dash"));
         Count(0, Bind("J", "Dash"), Bind("J", "DashAlternate"));
         Count(0, Bind("K", "Needle"), Bind("K", "NeedleAlternate"));
+        Count(0, Bind("End", "InventoryAlternate"), Bind("End", "openInventory", true, BindingEffect.Inventory));
+        Count(1, Bind("End", "InventoryAlternate"), Bind("End", "MapAlternate"));
+        Count(1, Bind("End", "InventoryAlternate"), Bind("End", "Jump", true));
+        Count(0, Bind("None", "InventoryAlternate"), Bind("End", "Jump", true));
         Count(0, Bind("Keypad4", "Attack"), Bind("Pad4", "Attack", true));
         Count(0, Bind("J", "DownAttack"), Bind("J", "Attack", true));
         Count(1, Bind("Q", "TurnAttackLeft"), Bind("Q", "Attack", true));
@@ -35,9 +39,9 @@ internal static class ConflictDetectorTests{
         var defaults = new List<BindingInfo>();
         string[] names = { "Left", "Right", "Up", "Down", "Attack", "UpAttack", "DownAttack", "Dash", "DashAlternate",
             "DownDash", "Skill", "UpSkill", "DownSkill", "TurnAttackLeft", "TurnAttackRight", "TurnDashLeft", "TurnDashRight",
-            "Needle", "NeedleAlternate", "Map", "MapAlternate" };
+            "Needle", "NeedleAlternate", "Map", "MapAlternate", "InventoryAlternate" };
         string[] keys = { "A", "D", "W", "S", "Keypad4", "Keypad7", "Keypad0", "Keypad6", "LeftShift", "Keypad3",
-            "Keypad5", "Keypad8", "Keypad2", "Q", "E", "CapsLock", "F", "K", "Return", "Tab", "Keypad9" };
+            "Keypad5", "Keypad8", "Keypad2", "Q", "E", "CapsLock", "F", "K", "LeftControl", "Tab", "Keypad9", "End" };
         for (int i = 0; i < names.Length; i++) defaults.Add(Bind(keys[i], names[i]));
         defaults.Add(Bind("Pad4", "Attack", true)); defaults.Add(Bind("Pad6", "Dash", true));
         Check(ConflictDetector.Find(defaults).Count == 0, "Existing default mappings must not conflict");

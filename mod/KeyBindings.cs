@@ -8,7 +8,7 @@ namespace SilkSongKeyExtensionMod{
         private readonly ConfigEntry<KeyCode> attack, upAttack, downAttack;
         private readonly ConfigEntry<KeyCode> dashAlternate, downDash, skill, upSkill, downSkill;
         private readonly ConfigEntry<KeyCode> turnAttackLeft, turnAttackRight, turnDashLeft, turnDashRight;
-        private readonly ConfigEntry<KeyCode> needleAlternate, mapAlternate;
+        private readonly ConfigEntry<KeyCode> needleAlternate, mapAlternate, inventoryAlternate;
 
         public KeyBindings(ConfigFile config){
             KeepLegacy(config, "Left", KeyCode.A, "左");
@@ -32,6 +32,7 @@ namespace SilkSongKeyExtensionMod{
             needleAlternate = Bind(config, "NeedleAlternate", KeyCode.LeftControl, "飞针备用键，默认左 Ctrl。游戏内的飞针主键仍然有效");
             KeepLegacy(config, "Map", KeyCode.Tab, "快速地图");
             mapAlternate = Bind(config, "MapAlternate", KeyCode.Keypad9, "快速地图备用键");
+            inventoryAlternate = Bind(config, "InventoryAlternate", KeyCode.End, "打开或关闭物品栏，默认 End。设为 None 可单独禁用此备用键");
         }
 
         // Preserve old cfg values for compatibility without registering a second primary key
@@ -59,6 +60,8 @@ namespace SilkSongKeyExtensionMod{
 
         private static bool Held(ConfigEntry<KeyCode> entry)
             => entry.Value != KeyCode.None && Input.GetKey(entry.Value);
+
+        public bool InventoryHeld => Held(inventoryAlternate);
 
         public InputModel.Keys Read() => new InputModel.Keys {
             Attack = Held(attack), UpAttack = Held(upAttack), DownAttack = Held(downAttack),

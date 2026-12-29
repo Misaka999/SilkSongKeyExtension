@@ -1,15 +1,15 @@
 # SilkSong Key Extension
 
-A keyboard extension for **Hollow Knight: Silksong** with single-key upward/downward attacks, directional skills/tools, and turnaround actions
+Use a single key in **Hollow Knight: Silksong** to attack up or down, aim a skill or tool up or down, sprint downward, or turn around and attack or sprint. Both versions support alternate keys and last-input priority for left and right (SOCD). The mod also lets you customize your bindings
 
 [简体中文](README.md) | English
 
 ## Features
 
-- Single-key downward attacks, upward attacks, directional skills/tools, and downward sprints
-- When both horizontal directions are held, the last direction pressed takes priority
-- Extra bindings for harpoon, sprint, and quick map
-- Turnaround attacks and sprints support holding; releasing restores your current movement direction
+1. Attack up or down, use a skill or tool in either vertical direction, or sprint downward with a single key
+2. Hold left and right together to move in the direction you pressed last without stopping
+3. Use alternate keys for the harpoon, sprint, quick map, and inventory
+4. Turn around and attack or sprint. Hold the key to charge an attack or keep sprinting. Release it to resume moving in the direction you are still holding
 
 ## Choose a version
 
@@ -64,7 +64,7 @@ To build from source, open `SilkSongKeyExtension.sln` in Visual Studio, select *
 | Quick map | Tab |
 | Tool inventory | R |
 
-Set other bindings as needed, avoiding Keypad 0, 1, 2, 3, 7, 8, 9, Enter, CapsLock, F, Q, E, Left Shift, and Left Ctrl
+Set other bindings as needed, avoiding Keypad 0, 1, 2, 3, 7, 8, 9, Enter, CapsLock, F, Q, E, Left Shift, Left Ctrl, and End
 
 ### Extra controls
 

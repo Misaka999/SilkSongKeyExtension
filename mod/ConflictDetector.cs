@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace SilkSongKeyExtensionMod{
     [Flags]
     public enum BindingEffect { None = 0, Left = 1, Right = 2, Up = 4, Down = 8,
-        Attack = 16, Dash = 32, Skill = 64, Needle = 128, Map = 256 }
+        Attack = 16, Dash = 32, Skill = 64, Needle = 128, Map = 256, Inventory = 512 }
 
     public sealed class BindingInfo{
         public string Key, Label, Condition, Id;
@@ -53,6 +53,7 @@ namespace SilkSongKeyExtensionMod{
                 case "Skill": return BindingEffect.Skill;
                 case "Needle": case "NeedleAlternate": return BindingEffect.Needle;
                 case "Map": case "MapAlternate": return BindingEffect.Map;
+                case "InventoryAlternate": return BindingEffect.Inventory;
                 case "UpAttack": return BindingEffect.Up | BindingEffect.Attack;
                 case "DownAttack": return BindingEffect.Down | BindingEffect.Attack;
                 case "UpSkill": return BindingEffect.Up | BindingEffect.Skill;

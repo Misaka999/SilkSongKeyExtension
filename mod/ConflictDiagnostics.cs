@@ -4,8 +4,7 @@ using BepInEx.Configuration;
 using InControl;
 using UnityEngine;
 
-namespace SilkSongKeyExtensionMod
-{
+namespace SilkSongKeyExtensionMod{
     // Configuration Manager reads tags by field name; no dependency on that plugin
     internal sealed class ConfigurationManagerAttributes{
         public Action<ConfigEntryBase> CustomDrawer;
@@ -125,6 +124,7 @@ namespace SilkSongKeyExtensionMod
             if (action == a.QuickCast) return BindingEffect.Skill;
             if (action == a.SuperDash) return BindingEffect.Needle;
             if (action == a.QuickMap) return BindingEffect.Map;
+            if (action == a.OpenInventory) return BindingEffect.Inventory;
             return BindingEffect.None;
         }
 

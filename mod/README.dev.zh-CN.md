@@ -1,4 +1,4 @@
-# SilkSong Key Extension Mod — 0.7.6
+# SilkSong Key Extension Mod — 0.7.7
 
 开发说明：简体中文 | [English](README.dev.en.md)
 
@@ -57,8 +57,9 @@ Choose **General → Language / 语言** to use `Auto`, `English`, or `Chinese`.
 | CapsLock / F | 向左 / 向右回身冲刺 |
 | 游戏飞针键或左 Ctrl | 飞针 |
 | 游戏快速地图键或小键盘 9 | 快速地图 |
+| 游戏物品栏键或 End | 打开或关闭物品栏 |
 
-其他未列出的动作继续使用游戏原本的绑定。菜单、暂停和失焦时关闭映射，保留游戏原生菜单输入；本插件不修改或保存游戏键位设置
+其他未列出的动作继续使用游戏原本的绑定。物品栏打开时只保留物品栏备用键，其他菜单、暂停和失焦时关闭映射，保留游戏原生菜单输入；本插件不修改或保存游戏键位设置
 
 回身动作先提供方向，再等待默认 20ms 发出动作；等待通过游戏更新推进，不使用 Sleep。极短点按仍会产生至少 16ms 的动作输入。方向在攻击松开那一帧保留，供蓄力攻击读取，下一帧恢复实体方向
 
@@ -68,7 +69,7 @@ Choose **General → Language / 语言** to use `Auto`, `English`, or `Chinese`.
 
 | 配置项 | 控制范围 |
 | --- | --- |
-| ExtraBindings | 普通扩展绑定：横劈、技能和冲刺、飞针、快速地图的备用键；关闭后使用游戏原生绑定 |
+| ExtraBindings | 普通扩展绑定：横劈、技能和冲刺、飞针、快速地图和物品栏的备用键；关闭后使用游戏原生绑定 |
 | LastDirectionWins | 左右同时按住时以后按方向为准；关闭后保留左右两侧输入，让游戏处理，不强制某一侧 |
 | DirectionalAttacks | 上劈/下劈组合键 |
 | DirectionalSkills | 技能+上和技能+下 |
@@ -92,6 +93,7 @@ ExtraBindings 只控制额外绑定，游戏原生键盘输入始终有效；组
 [Keys]
 DownAttack = J
 NeedleAlternate = LeftControl
+InventoryAlternate = End
 UpAttack = U
 DashAlternate = LeftShift
 TurnAttackLeft = Q
@@ -113,7 +115,7 @@ MapAlternate = None
 
 每帧直接从当前 HeroActions 的键盘绑定源读取输入，包括游戏原有的多键绑定，不使用可能含 Mod 输出的上一帧动作状态。你在游戏设置中更改方向、攻击、冲刺、技能、飞针、快速地图后，新绑定会自动生效；**Keys 中的扩展绑定也继续生效**。不需要按玩家键位重新配置组合键的输出
 
-“跟随游戏原生键位”开关已移除，旧配置中的值不再影响行为。Mod 绑定只作为额外输入，横劈和技能也始终保留原生键位。方向、冲刺、飞针和快速地图的主键始终由游戏控制，旧版配置只保留存档值；鼠标、手柄、跳跃、R 工具操作及其他未接管动作仍由游戏处理。Mod 不修改玩家保存的游戏键位。菜单中及游戏等待重新绑定按键时暂停扩展映射
+“跟随游戏原生键位”开关已移除，旧配置中的值不再影响行为。Mod 绑定只作为额外输入，横劈和技能也始终保留原生键位。方向、冲刺、飞针、快速地图和物品栏的主键始终由游戏控制，旧版配置只保留存档值；鼠标、手柄、跳跃及其他未接管动作仍由游戏处理。Mod 不修改玩家保存的游戏键位。`InventoryAlternate` 直接触发 `HeroActions.OpenInventory`，当 `isInventoryOpen` 为真时仍可关闭物品栏。设为 `None` 可禁用备用键
 
 `[General] Enabled` 控制总开关，`TurnDelayMs` 控制回身等待。修改这些配置不需要重新编译
 
